@@ -1,4 +1,25 @@
-# v0.1.0 发布验证 / Release validation
+# hitcronet 0.1.4 发布验证 / Release validation
+
+2026-12-29 · 源码提交 [`1957a89`](https://github.com/mr-keras/hitcronet/commit/1957a8993f8f9fab756b744e1dbd4f572c33abe3) · [PyPI](https://pypi.org/project/hitcronet/0.1.4/#files) · [GitHub Release](https://github.com/mr-keras/hitcronet/releases/tag/v0.1.4)
+
+发布文件包括 Linux x64、macOS 12+ arm64 和 Windows x64 wheel，以及源码包。三个 wheel 和源码包均通过 `twine check --strict`；各文件的 SHA-256 见 Release 附件 `SHA256SUMS.txt`。
+
+## Linux x64 安装验证
+
+- 文件：`hitcronet-0.1.4-py3-none-manylinux_2_34_x86_64.whl`
+- SHA-256：`5a0dd517453271618b4d7b498f3642d59ed03d828471fdeebfaa1101d9fa665e`
+- `auditwheel show`（6.8.2） 确认 `manylinux_2_34_x86_64`。在 PyPA 的 AlmaLinux 9.9 容器（glibc 2.34、Python 3.12.16）中断网安装，`pip check` 通过，`ldd` 无缺失依赖，GLib 和 NSS 从 wheel 加载。
+- 不挂载源码包的 `src` 目录，使用已安装的 wheel 与内置动态库运行 `python -m pytest -q tests --ignore=tests/test_11.py`：**261 passed，0 failed，0 errors，0 skipped**。排除项是访问公网的独立脚本。
+- 在没有预装 GLib 和 NSS 的 Debian 12 容器（glibc 2.36）中，客户端正常启停。默认校验拒绝本地自签证书（`-202`）；仅对本地对照请求设置 `verify=False` 后返回 HTTP 200。glibc 2.34 容器中的结果相同。
+- 两个环境均为 Apple Silicon 宿主模拟 `linux/amd64`，不代表原生 x64 硬件、Linux arm64、musl 或 glibc 2.34 以下版本的验证结果。
+
+Release 附件 `hitcronet-0.1.4-verification.zip` 包含镜像摘要、检查脚本、`auditwheel` 与 `ldd` 输出、JUnit 报告及 Debian 验证日志。
+
+All 261 local tests passed against the installed Linux x64 wheel on glibc 2.34. The Debian 12 smoke test also passed without system GLib or NSS. Both runs used emulated x86-64 containers.
+
+---
+
+# 历史记录：v0.1.0 发布验证 / Historical results
 
 Chromium 145.0.7632.218，2026-12-10。所有测试使用本仓库 Python 源码及真实平台动态库；公网脚本单独执行，不计入 pytest 数量。
 

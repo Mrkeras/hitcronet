@@ -91,7 +91,7 @@ Python 代码
 
 ## 📦 安装
 
-Windows x64 和 macOS arm64 预编译 wheel 也可从 [GitHub Releases](https://github.com/mr-keras/hitcronet/releases) 下载；下载后运行 `python -m pip install <wheel文件路径>`。GitHub tag：`v0.1.0`。
+[PyPI 0.1.4](https://pypi.org/project/hitcronet/0.1.4/#files) 和 [GitHub Releases](https://github.com/mr-keras/hitcronet/releases/tag/v0.1.4) 提供 Linux x64（glibc 2.34+）、macOS 12+ arm64 和 Windows x64 的预编译 wheel，以及源码包。下载 wheel 后可运行 `python -m pip install <wheel文件路径>`。
 
 需要 **Python 3.8+**。从 PyPI 安装与当前系统及 Python 进程架构匹配的平台 wheel：
 
@@ -115,7 +115,7 @@ print(response.status_code, response.protocol)
 | macOS x64（Intel） | 已提供 | 尚未完成本项目的构建和运行验证 |
 | Windows x64 | 已提供 | Chromium 145.0.7632.218 实际编译；完整回归与构建工具链见 [Windows 验证记录](native/windows/verification/README.md) |
 | Windows arm64 | 已提供 | 尚未完成构建和运行验证 |
-| Linux x64 | 已提供 | Ubuntu 24.04.5 x64 容器全量回归：199 passed、0 skipped；Apple Silicon 上使用 Rosetta 模拟，尚未验证 manylinux 基线 |
+| Linux x64 | 已提供 | `manylinux_2_34_x86_64`（glibc 2.34+）；在 glibc 2.34 环境中安装 wheel 后，261 项测试全部通过。详见[发布验证](docs/release-validation.md) |
 | Linux arm64 | 已提供 | 尚未完成运行验证 |
 
 **构建配置不等于已发布的 wheel。** 首次发布和后续版本实际支持的平台，以 PyPI 该版本的文件列表为准。当前仓库尚未在所有平台完成验证；不要将平台目录或构建配置视为兼容性承诺。Python 进程的架构必须匹配，例如 Apple Silicon 上的 x64 Python 需要 x64 wheel。
@@ -912,7 +912,8 @@ python -m pytest -q --ignore=tests/test_11.py
 | 协议抓包 | TCP ClientHello、JA3 / JA4、扩展 TLS 字段与 HTTP/2 帧配置；本地证书生成需要 OpenSSL |
 | 真实外网请求 | `tests/test_11.py` 请求 BrowserLeaks；保留为真实网络验证，结果依赖网络可达性 |
 | macOS 全量回归 | 2026-12-09，macOS arm64，**198 passed、0 failures、0 errors、0 skipped**，40.44 秒 |
-| Linux 全量回归 | 2026-12-10，Ubuntu 24.04.5 x64 / Python 3.12.3，**199 passed、0 failures、0 errors、0 skipped**，49.17 秒；Docker Desktop / Rosetta 模拟，真实 Linux x64 动态库；[报告](native/linux/verification/full-regression-20261210.xml) 与 [环境及复现说明](native/linux/verification/README.md)；公网 BrowserLeaks 脚本单独成功 |
+| Linux 0.1.4 wheel | `auditwheel show` 确认平台标签；在未预装 GLib 和 NSS 的 Debian 12 容器中验证客户端启停、证书拒绝与本地 HTTPS。 |
+| Linux 历史回归 | 2026-12-10，Ubuntu 24.04.5 x64 / Python 3.12.3，**199 passed、0 failures、0 errors、0 skipped**，49.17 秒；Docker Desktop / Rosetta 模拟，真实 Linux x64 动态库；[报告](native/linux/verification/full-regression-20261210.xml) 与 [环境及复现说明](native/linux/verification/README.md)；公网 BrowserLeaks 脚本单独成功 |
 
 回归报告见 [完整 JUnit 记录](https://github.com/mr-keras/hitcronet/blob/main/native/macos/verification/full-regression-20261209.xml)。`test_11.py` 在模块加载时执行外网请求，没有独立的 `test_*` 用例，因此不计入 198 项测试数量。未设置 `HITCRONET_TEST_LIBRARY` 时，使用该 fixture 的真实库测试会跳过；外网脚本仍然执行，需要可加载的真实库。测试替身不能代替真实网络验证。
 

@@ -2,6 +2,7 @@
 
 ## v0.1.4 — 2026-12-29
 
+- 新增 Linux x64 wheel（`manylinux_2_34_x86_64`），在 glibc 2.34 上安装后通过 261 项测试，详见[发布验证](docs/release-validation.md)。
 - 最低 Python 版本降至 3.8，兼容异步线程调用、包资源读取和指纹摘要接口。
 - 合并重复的请求头处理与重定向参数校验，简化请求超时计算。
 - 移除缺少 JA4 的 `chrome135-android` 和 `safari186-iphone`。新增 `chrome141-android` 和 `chrome138-iphone`，后者标注的是 Chrome 而非 Safari；两个样本的 JA4 与 JA4_r 均来自上游记录。

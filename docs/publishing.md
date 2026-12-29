@@ -21,7 +21,7 @@ python -m pip install --only-binary=:all: hitcronet
 4. 确认 Python 解释器和目标库架构一致。Apple Silicon 运行 arm64 Python，Intel macOS 运行 x64 Python；Linux 和 Windows 同理。
 5. 在目标机器上构建 wheel 和安装测试。
 
-当前仓库放入了 `macos-arm64` 和 `linux-x64` 的本地库；macOS arm64 已完成真实库回归。Linux x64 于 2026-12-10 在 Ubuntu 24.04.5 x64 容器（macOS arm64 宿主，Rosetta 模拟）完成真实库全量回归：199 passed、0 failures、0 errors、0 skipped，49.17 秒，公网 BrowserLeaks 脚本单独成功；记录见 [`native/linux/verification/README.md`](../native/linux/verification/README.md)。这不代替原生 x64 硬件和 manylinux 基线验证。Windows x64 已完成构建和回归，见 [Windows 验证记录](../native/windows/verification/README.md)。`windows-arm64`、`macos-x64` 和 `linux-arm64` 必须先完成对应平台的真实构建和测试，不能把其他架构的库重命名后发布。
+0.1.4 发布 Linux x64（`manylinux_2_34_x86_64`）、macOS arm64 和 Windows x64 wheel 及源码包。Linux wheel 在 glibc 2.34 环境中安装后通过 261 项测试；完整范围见[发布验证](release-validation.md)。其他架构须单独构建和验证，不能重命名现有文件发布。
 
 ## 构建并检查 wheel
 
@@ -125,7 +125,7 @@ HITCRONET_TEST_LIBRARY=src/hitcronet/_lib/macos-arm64/libcronet.145.0.7632.218.d
 
 第三行示例为 macOS arm64，其他平台改为实际目标库路径；PowerShell 先设置 `$env:HITCRONET_TEST_LIBRARY`，再单独运行 pytest。第一轮没有配置真实库时相关测试会跳过，不能据此声称原生集成通过。`tests/test_11.py` 在模块导入时访问公网 BrowserLeaks，发布验证可将它作为单独的外网冒烟测试运行：`python -m pytest -q -s tests/test_11.py`。它不包含独立的 `test_*` 用例，成功时可能显示没有收集到测试，需核对实际响应。
 
-## GitHub Release v0.1.0
+## 历史记录：GitHub Release v0.1.0
 
 发布前运行所有平台完整 pytest（真实库通过 `HITCRONET_TEST_LIBRARY` 指定），再在对应主机构建 wheel 并安装验证。结果、工具链和测试排除项见 [统一验证记录](release-validation.md)。
 

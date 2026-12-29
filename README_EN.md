@@ -30,11 +30,10 @@ have a published wheel. Check the files published for the package version before
 trying a source install: source installation also requires a bundled library
 matching the current platform and architecture.
 
-The actual supported platforms are the wheels published on PyPI. This release provides Windows x64 and macOS arm64 wheels on
-[GitHub Releases](https://github.com/mr-keras/hitcronet/releases/tag/v0.1.0).
-Install a downloaded wheel with `python -m pip install <wheel-path>`. The Linux
-x64 library has passed regression tests, but manylinux compatibility remains
-unverified. Other architectures remain unverified.
+[PyPI 0.1.4](https://pypi.org/project/hitcronet/0.1.4/#files) and [GitHub Releases](https://github.com/mr-keras/hitcronet/releases/tag/v0.1.4)
+provide wheels for Linux x64 (`manylinux_2_34_x86_64`, glibc 2.34+), macOS 12+
+arm64 and Windows x64, plus a source distribution. Install a downloaded wheel
+with `python -m pip install <wheel-path>`.
 
 ## Quick start
 
@@ -197,12 +196,12 @@ python -m pip install -e '.[dev]'
 python -m pytest -q --ignore=tests/test_11.py
 ```
 
-On December 10, 2026, the Linux x64 library passed the complete local suite:
-199 passed, zero failures/errors/skips, in 49.17 seconds. The environment was
-Ubuntu 24.04.5 x64 with Python 3.12.3, running under Docker Desktop and Rosetta
-on an Apple Silicon host. The separate BrowserLeaks smoke script also succeeded.
-See [verification records](native/linux/verification/README.md). Linux arm64,
-native x64 hardware, and manylinux compatibility remain unverified.
+For 0.1.4, `auditwheel show` confirmed the Linux x64 tag. All 261 tests passed
+against the installed wheel on glibc 2.34. A clean Debian 12 container without
+system GLib or NSS also passed client startup and shutdown, rejection of an
+untrusted certificate, and a local HTTPS request. These checks used emulated
+x86-64 containers, not native x64 hardware. Linux arm64 and musl are outside
+this test scope. See the [release validation](docs/release-validation.md).
 
 Native library construction, platform verification, wheel inspection, TestPyPI,
 and PyPI upload instructions are in [`docs/publishing.md`](https://github.com/mr-keras/hitcronet/blob/main/docs/publishing.md)
