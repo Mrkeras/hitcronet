@@ -23,6 +23,8 @@ jobs:
       PYTHONUTF8: '1'
       PIP_DISABLE_PIP_VERSION_CHECK: '1'
     steps:
+      - name: Preserve patch bytes in checkout and temporary Git trees
+        run: git config --global core.autocrlf false
       - uses: actions/checkout@v6
         with:
           persist-credentials: false

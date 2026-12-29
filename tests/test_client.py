@@ -228,12 +228,25 @@ def test_async_concurrency_and_cancellation(stub_path, stub):
     asyncio.run(run(), debug=True)
 
 
-def test_async_close_cancels_requests(stub_path, stub):
+def test_async_close_cancels_requests(stub_path, stub, monkeypatch):
     async def run():
         client = AsyncClient(stub_path, timeout=None)
+        started = asyncio.Event()
+        request = client._core.request
+
+        def signal_after_start(*args, **kwargs):
+            pending = request(*args, **kwargs)
+            started.set()
+            return pending
+
+        # Async request preparation runs on a worker. Wait for registration,
+        # not a fixed delay that can expire before the worker has started.
+        monkeypatch.setattr(client._core, "request", signal_after_start)
         task = asyncio.create_task(client.get("https://stub/hang"))
-        await asyncio.sleep(0.01)
-        await client.aclose()
+        try:
+            await asyncio.wait_for(started.wait(), timeout=5)
+        finally:
+            await client.aclose()
         with pytest.raises(RequestCancelled):
             await task
     asyncio.run(run(), debug=True)
