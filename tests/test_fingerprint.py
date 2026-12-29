@@ -24,6 +24,8 @@ def test_browser_catalog():
     from hitcronet import HTTP2Config
     assert all(f'chrome{version}' in available_profiles() for version in range(140, 159))
     assert {'safari180', 'safari184', 'safari260'} <= set(available_profiles())
+    assert {'chrome141-android', 'chrome138-iphone'} <= set(available_profiles())
+    assert {'chrome135-android', 'safari186-iphone'}.isdisjoint(available_profiles())
     for name in available_profiles():
         sample = get_profile(name)
         TLSConfig.from_fingerprint(sample).options()
@@ -31,6 +33,23 @@ def test_browser_catalog():
     assert get_profile('chrome140')['source']['kind'] == 'database-sample'
     assert get_profile('chrome144')['source']['kind'] == 'derived-template'
     assert get_profile('safari260')['source']['kind'] == 'compatibility-template'
+
+
+@pytest.mark.parametrize('name, browser, device, expected_ja4', [
+    ('chrome141-android', 'Chrome/141.', 'Android 10', 't13d1516h2_8daaf6152771_d8a2da3f94cd'),
+    ('chrome138-iphone', 'CriOS/138.', 'iPhone OS 18_5', 't13d1516h2_8daaf6152771_02713d6af862'),
+])
+def test_mobile_browser_profiles_regression(name, browser, device, expected_ja4):
+    sample = get_profile(name)
+    assert browser in sample['user_agent'] and device in sample['user_agent']
+    assert sample['source']['repository'] == '123xiao/tls_fingerprint_db'
+    assert sample['source']['file'] == f"tls_json/{sample['ja3_hash']}.json"
+    ordered = JA4Fingerprint.parse(sample['ja4_ro'])
+    assert ordered.hash == sample['ja4'] == expected_ja4
+    assert ordered.raw == sample['ja4_r']
+    ja3 = JA3Fingerprint.parse(sample['ja3_text'])
+    assert ordered.ciphers == ja3.ciphers
+    assert ordered.extensions == ja3.extensions
 
 
 @pytest.mark.parametrize('selector,prefix', [('random', ''), ('chrome-random', 'chrome'),

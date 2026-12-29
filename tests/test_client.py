@@ -248,7 +248,7 @@ def test_close_does_not_block_event_loop(stub_path, stub):
             entered.set()
             assert release.wait(3)
         client._core.executor.submit(block)
-        assert await asyncio.to_thread(entered.wait, 2)
+        assert await asyncio.get_running_loop().run_in_executor(None, entered.wait, 2)
         close = asyncio.create_task(client.aclose())
         await asyncio.sleep(0.01)
         release.set()

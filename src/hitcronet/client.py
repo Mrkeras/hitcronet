@@ -1,21 +1,25 @@
 """Reusable synchronous and asyncio clients backed by a Cronet engine."""
 
 import asyncio
-import math
 import json as json_module
+import math
 import re
 import threading
 import time
 from collections.abc import Mapping
 from urllib.parse import urljoin, urlsplit, urlunsplit, urlencode
 
-from ._timeouts import PhaseTimeout
+from ._body import encode_body
+from ._compat import to_thread
+from ._cookies import Cookies
 from ._executor import Executor
 from ._native import Native
 from ._request import Request
-from ._body import encode_body
-from ._cookies import Cookies
-from .exceptions import ClientClosedError, InitializationError, RequestCancelled, RequestError, RequestTimeout, TooManyRedirects
+from ._timeouts import PhaseTimeout
+from .exceptions import (
+    ClientClosedError, InitializationError, RequestCancelled, RequestError,
+    RequestTimeout, TooManyRedirects,
+)
 from .retry import retry_config
 from .tls import TLSConfig
 
@@ -54,6 +58,19 @@ def _headers(value):
             raise ValueError("Header values cannot contain control characters")
         result.append((name, text))
     return tuple(result)
+
+
+def _merge_headers(defaults, headers):
+    """Replace defaults case-insensitively, keeping repeated headers in order."""
+    overrides = _headers(headers)
+    names = {name.lower() for name, _ in overrides}
+    inherited = tuple(pair for pair in defaults if pair[0].lower() not in names)
+    return inherited + overrides
+
+
+def _validate_redirect_limit(value):
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise ValueError("max_redirects must be a non-negative integer")
 
 
 class _Core:
@@ -173,8 +190,7 @@ class _Core:
             raise ValueError("url must be an absolute http:// or https:// URL")
         if any(ord(char) <= 32 or ord(char) == 127 for char in url):
             raise ValueError("URL cannot contain whitespace or control characters")
-        if isinstance(max_redirects, bool) or not isinstance(max_redirects, int) or max_redirects < 0:
-            raise ValueError("max_redirects must be a non-negative integer")
+        _validate_redirect_limit(max_redirects)
         request = Request(self, method.upper(), url, _headers(headers), _timeout(timeout),
                           follow_redirects, max_redirects, body, stream)
         with self._lock:
@@ -271,8 +287,7 @@ class Client:
         self.base_url = base_url
         self.timeout = _timeout(timeout)
         self.headers = _headers(headers)
-        if isinstance(max_redirects, bool) or not isinstance(max_redirects, int) or max_redirects < 0:
-            raise ValueError("max_redirects must be a non-negative integer")
+        _validate_redirect_limit(max_redirects)
         self.follow_redirects = follow_redirects
         self.max_redirects = max_redirects
         self._cookies = Cookies(cookies)
@@ -306,10 +321,8 @@ class Client:
 
     def _prepare(self, method, url, headers, timeout, follow_redirects, max_redirects,
                  body=None, stream=False, merge_defaults=True):
-        overrides = _headers(headers)
-        names = {name.lower() for name, _ in overrides}
-        merged = (tuple(pair for pair in self.headers if pair[0].lower() not in names)
-                  if merge_defaults else ()) + overrides
+        # Redirects may have removed sensitive defaults; never add them back.
+        merged = _merge_headers(self.headers, headers) if merge_defaults else headers
         return self._core.request(
             method, url, merged, self.timeout if timeout is _DEFAULT else timeout,
             self.follow_redirects if follow_redirects is None else follow_redirects,
@@ -383,9 +396,7 @@ class Client:
                   _wait=True):
         from .websocket import WebSocket
         _text(url, "url")
-        overrides = _headers(headers)
-        names = {k.lower() for k, _ in overrides}
-        merged = tuple(pair for pair in self.headers if pair[0].lower() not in names) + overrides
+        merged = _merge_headers(self.headers, headers)
         cookie_url = "http" + url[2:] if url.startswith("ws") else url
         cookie = self._cookies.header(cookie_url)
         if cookie and not any(k.lower() == "cookie" for k, _ in merged):
@@ -418,7 +429,7 @@ class AsyncClient(Client):
                       files=None, cookies=None, stream=False, params=None, retry=_DEFAULT):
         url = self._request_url(url, params)
         # Encoding a multipart file may touch disk; keep it off the event loop.
-        preparation = asyncio.create_task(asyncio.to_thread(
+        preparation = asyncio.create_task(to_thread(
             _Transaction, self, method, url, headers, timeout, follow_redirects,
             max_redirects, data, json, files, cookies, stream, retry))
         try:
@@ -485,7 +496,7 @@ class AsyncClient(Client):
         try:
             response.raise_for_status()
             # The synchronous stream consumer runs entirely on a worker thread.
-            await asyncio.to_thread(response.save, destination)
+            await to_thread(response.save, destination)
         finally:
             await response.aclose()
         return response
@@ -500,13 +511,13 @@ class AsyncClient(Client):
             return AsyncWebSocket(socket)
         except BaseException as exc:
             future.add_done_callback(_consume_exception)
-            await asyncio.to_thread(socket.close, timeout=0)
+            await to_thread(socket.close, timeout=0)
             if isinstance(exc, asyncio.TimeoutError):
                 raise RequestTimeout("WebSocket connection timed out", url=url) from exc
             raise
 
     async def aclose(self):
-        await asyncio.to_thread(self._core.close)
+        await to_thread(self._core.close)
 
     async def close(self):
         await self.aclose()
@@ -548,16 +559,13 @@ class _Transaction:
         self.client, self.method, self.url = client, method.upper(), url
         self.retry = client.retry if retry is _DEFAULT else retry_config(retry)
         self.retries = 0
-        self.headers = _headers(headers)
-        names = {name.lower() for name, _ in self.headers}
-        self.headers = tuple(pair for pair in client.headers if pair[0].lower() not in names) + self.headers
+        self.headers = _merge_headers(client.headers, headers)
         duration = _timeout(client.timeout if timeout is _DEFAULT else timeout)
         self.phase_timeout = duration if isinstance(duration, PhaseTimeout) else None
         self.deadline = None if duration is None or self.phase_timeout else time.monotonic() + duration
         self.follow = client.follow_redirects if follow is None else follow
         self.maximum = client.max_redirects if maximum is None else maximum
-        if isinstance(self.maximum, bool) or not isinstance(self.maximum, int) or self.maximum < 0:
-            raise ValueError("max_redirects must be a non-negative integer")
+        _validate_redirect_limit(self.maximum)
         self.cookies, self.stream, self.history = cookies, stream, []
         self.initial_origin = _origin(url)
         self.body, content_type = encode_body(data, json, files)
@@ -577,9 +585,11 @@ class _Transaction:
             self.headers += (("Content-Type", content_type),)
 
     def start(self):
-        remaining = self.phase_timeout if self.phase_timeout else (None if self.deadline is None else self.deadline - time.monotonic())
-        if remaining is not None and not self.phase_timeout and remaining <= 0:
-            raise RequestTimeout("Request deadline exceeded", url=self.url)
+        remaining = self.phase_timeout
+        if self.deadline is not None:
+            remaining = self.deadline - time.monotonic()
+            if remaining <= 0:
+                raise RequestTimeout("Request deadline exceeded", url=self.url)
         headers = self.headers
         cookie = self.client._cookies.header(
             self.url, self.cookies if _origin(self.url) == self.initial_origin else None)

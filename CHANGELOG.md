@@ -1,5 +1,12 @@
 # Changelog / 更新日志
 
+## v0.1.4 — 2026-12-29
+
+- 最低 Python 版本降至 3.8，兼容异步线程调用、包资源读取和指纹摘要接口。
+- 合并重复的请求头处理与重定向参数校验，简化请求超时计算。
+- 移除缺少 JA4 的 `chrome135-android` 和 `safari186-iphone`。新增 `chrome141-android` 和 `chrome138-iphone`，后者标注的是 Chrome 而非 Safari；两个样本的 JA4 与 JA4_r 均来自上游记录。
+- 原生库保持 Chromium 145.0.7632.218、指纹补丁 v3 不变。
+
 ## v0.1.3 — 2026-12-11
 
 - HTTP/3 支持应用 TLS profile 的 TLS 1.3 密码套件、曲线、key share 与签名算法；保留 h3 ALPN 和 QUIC transport parameters。

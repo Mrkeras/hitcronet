@@ -60,7 +60,10 @@ def test_http2_wire(extended_library, tls_context, custom):
             json.dumps({'expected': config.options(), 'actual': actual, 'matched': True}, indent=2) + '\n')
 
 
-@pytest.mark.parametrize('profile', ['chrome140', 'chrome152', 'safari180', 'safari184', 'safari260', 'random'])
+@pytest.mark.parametrize('profile', [
+    'chrome140', 'chrome152', 'safari180', 'safari184', 'safari260',
+    'chrome141-android', 'chrome138-iphone', 'random',
+])
 def test_browser_profile_http2_wire(extended_library, tls_context, profile):
     from http2_capture import CaptureServer
     from test_extensions import running

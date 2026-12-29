@@ -1,7 +1,8 @@
 """HTTP/2 wire fingerprint configuration and capture parsing."""
 
 from dataclasses import dataclass, replace
-import hashlib
+
+from ._compat import fingerprint_md5
 
 
 @dataclass(frozen=True)
@@ -70,7 +71,7 @@ class HTTP2Config:
 
     @property
     def hash(self):
-        return hashlib.md5(self.text.encode("ascii")).hexdigest()
+        return fingerprint_md5(self.text)
 
     def options(self):
         return {"hitcronet_http2_profile": {

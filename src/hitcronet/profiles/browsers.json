@@ -602,5 +602,45 @@
       ]
     },
     "http2_header_priority": false
+  },
+  "chrome141-android": {
+    "user_agent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Mobile Safari/537.36",
+    "ja3_text": "771,4865-4866-4867-49195-49199-49196-49200-52393-52392-49171-49172-156-157-47-53,10-0-17613-51-13-27-35-23-45-65281-43-11-65037-16-18-5,4588-29-23-24,0",
+    "ja3_hash": "16128c049995cbcbfb5bd5f8f9dea573",
+    "ja4": "t13d1516h2_8daaf6152771_d8a2da3f94cd",
+    "ja4_r": "t13d1516h2_002f,0035,009c,009d,1301,1302,1303,c013,c014,c02b,c02c,c02f,c030,cca8,cca9_0005,000a,000b,000d,0012,0017,001b,0023,002b,002d,0033,44cd,fe0d,ff01_0403,0804,0401,0503,0805,0501,0806,0601",
+    "akamai_text": "1:65536;2:0;4:6291456;6:262144|15663105|0|m,a,s,p",
+    "akamai_hash": "52d84b11737d980aef856699f885ca86",
+    "ja4_ro": "t13d1516h2_1301,1302,1303,c02b,c02f,c02c,c030,cca9,cca8,c013,c014,009c,009d,002f,0035_000a,0000,44cd,0033,000d,001b,0023,0017,002d,ff01,002b,000b,fe0d,0010,0012,0005_0403,0804,0401,0503,0805,0501,0806,0601",
+    "http2_header_priority": true,
+    "source": {
+      "kind": "database-sample",
+      "repository": "123xiao/tls_fingerprint_db",
+      "revision": "94b08187e85a889e25bc4146318031004ced38f2",
+      "file": "tls_json/16128c049995cbcbfb5bd5f8f9dea573.json",
+      "platform": "android",
+      "browser_label": "chrome141-android",
+      "note": "Device and browser labels are self-reported. JA4 and JA4_r are from the capture; JA4_ro uses the same record’s JA3 order and JA4_r signature algorithms."
+    }
+  },
+  "chrome138-iphone": {
+    "user_agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/138.0.7204.156 Mobile/15E148 Safari/604.1",
+    "ja3_text": "771,4865-4866-4867-49195-49199-49196-49200-52393-52392-49171-49172-156-157-47-53,27-65281-51-16-0-13-35-45-17513-10-43-5-11-65037-18-23,4588-29-23-24,0",
+    "ja3_hash": "d825e52ff48b654235d036d8d192b39e",
+    "ja4": "t13d1516h2_8daaf6152771_02713d6af862",
+    "ja4_r": "t13d1516h2_002f,0035,009c,009d,1301,1302,1303,c013,c014,c02b,c02c,c02f,c030,cca8,cca9_0005,000a,000b,000d,0012,0017,001b,0023,002b,002d,0033,4469,fe0d,ff01_0403,0804,0401,0503,0805,0501,0806,0601",
+    "akamai_text": "1:65536;2:0;4:6291456;6:262144|15663105|0|m,a,s,p",
+    "akamai_hash": "52d84b11737d980aef856699f885ca86",
+    "ja4_ro": "t13d1516h2_1301,1302,1303,c02b,c02f,c02c,c030,cca9,cca8,c013,c014,009c,009d,002f,0035_001b,ff01,0033,0010,0000,000d,0023,002d,4469,000a,002b,0005,000b,fe0d,0012,0017_0403,0804,0401,0503,0805,0501,0806,0601",
+    "http2_header_priority": true,
+    "source": {
+      "kind": "database-sample",
+      "repository": "123xiao/tls_fingerprint_db",
+      "revision": "94b08187e85a889e25bc4146318031004ced38f2",
+      "file": "tls_json/d825e52ff48b654235d036d8d192b39e.json",
+      "platform": "ios",
+      "browser_label": "chrome138-iphone",
+      "note": "Device and browser labels are self-reported. JA4 and JA4_r are from the capture; JA4_ro uses the same record’s JA3 order and JA4_r signature algorithms."
+    }
   }
 }

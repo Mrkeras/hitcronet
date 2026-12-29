@@ -8,6 +8,7 @@ import threading
 from concurrent.futures import Future, TimeoutError
 from urllib.parse import urlsplit
 
+from ._compat import to_thread
 from .exceptions import ClientClosedError, RequestError, RequestTimeout
 
 
@@ -198,17 +199,17 @@ class AsyncWebSocket:
         return self._socket.protocol
 
     async def send(self, message):
-        await asyncio.to_thread(self._socket.send, message)
+        await to_thread(self._socket.send, message)
 
     async def recv(self, timeout=None):
         try:
-            return await asyncio.to_thread(self._socket.recv, timeout)
+            return await to_thread(self._socket.recv, timeout)
         except asyncio.CancelledError:
             await self.close(timeout=0)
             raise
 
     async def close(self, code=1000, reason="", *, timeout=5):
-        await asyncio.to_thread(self._socket.close, code, reason, timeout=timeout)
+        await to_thread(self._socket.close, code, reason, timeout=timeout)
 
     async def __aenter__(self):
         return self

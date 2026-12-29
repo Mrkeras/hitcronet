@@ -7,7 +7,7 @@
 **同步请求 · asyncio 并发 · Requests 风格接口**<br>
 **TLS / HTTP/2 指纹配置 · 代理认证 · 流式传输 · WebSocket**
 
-[![Python](https://img.shields.io/badge/Python-3.9%2B-3776AB?logo=python&logoColor=white)](https://github.com/mr-keras/hitcronet/blob/main/pyproject.toml)
+[![Python](https://img.shields.io/badge/Python-3.8%2B-3776AB?logo=python&logoColor=white)](https://github.com/mr-keras/hitcronet/blob/main/pyproject.toml)
 [![Cronet](https://img.shields.io/badge/Cronet-145.0.7632.218-4285F4?logo=googlechrome&logoColor=white)](https://github.com/mr-keras/hitcronet/blob/main/native/README.md)
 [![License](https://img.shields.io/badge/License-MIT-green)](https://github.com/mr-keras/hitcronet/blob/main/pyproject.toml)
 [![已验证平台：Linux x64、macOS arm64、Windows x64](https://img.shields.io/badge/已验证-Linux%20x64%20%7C%20macOS%20arm64%20%7C%20Windows%20x64-2ea44f)](https://github.com/mr-keras/hitcronet/blob/main/docs/release-validation.md)
@@ -93,7 +93,7 @@ Python 代码
 
 Windows x64 和 macOS arm64 预编译 wheel 也可从 [GitHub Releases](https://github.com/mr-keras/hitcronet/releases) 下载；下载后运行 `python -m pip install <wheel文件路径>`。GitHub tag：`v0.1.0`。
 
-需要 **Python 3.9+**。从 PyPI 安装与当前系统及 Python 进程架构匹配的平台 wheel：
+需要 **Python 3.8+**。从 PyPI 安装与当前系统及 Python 进程架构匹配的平台 wheel：
 
 ```sh
 python -m pip install --upgrade pip
@@ -772,7 +772,7 @@ with Client(proxy="DIRECT", tls=tls) as client:
 ```python
 from hitcronet import Client, requests, available_profiles
 
-print(available_profiles())  # chrome140–chrome158、Safari 兼容模板及原有采集样本
+print(available_profiles())  # 桌面模板和采集样本，以及 Android、iPhone 的 Chrome UA 样本
 response = requests.get("https://example.com", profile="chrome158")
 
 with Client(profile="chrome158") as client:
@@ -791,6 +791,9 @@ with Client(profile="chrome158") as client:
 | chrome150、chrome151、chrome152、chrome154 | curl-impersonate 的公开签名数据，保留来源文件和提交号 |
 | chrome144–149、chrome153、chrome155–157 | 最近版本的派生模板，TLS/HTTP2 沿用来源版本，仅替换 UA 版本；不代表这些版本的独立采集 |
 | safari180、safari184、safari260 | curl-impersonate Safari 签名的兼容模板；省略引擎不支持的旧密码套件和 SHA-1 签名，折叠重复签名算法；证书压缩等扩展载荷仍采用 Cronet 行为，不能声称与真实 Safari 完全一致 |
+| chrome141-android、chrome138-iphone | [Android Chrome 141](https://github.com/123xiao/tls_fingerprint_db/blob/94b08187e85a889e25bc4146318031004ced38f2/tls_json/16128c049995cbcbfb5bd5f8f9dea573.json) 和 [iPhone CriOS 138](https://github.com/123xiao/tls_fingerprint_db/blob/94b08187e85a889e25bc4146318031004ced38f2/tls_json/d825e52ff48b654235d036d8d192b39e.json) 的 UA 标签来自公开记录，未独立验证设备或浏览器身份 |
+
+移动端样本直接保留上游 `ja4` 和 `ja4_r`。`ja4_ro` 是本项目按同一记录的 JA3 密码套件和扩展顺序、JA4_r 签名算法生成的字段，不是上游原字段。两个旧移动端样本因缺少 JA4 已移除；iPhone 新样本标注的是 Chrome，不是 Safari。
 
 `get_profile(name)["source"]` 可查看新增配置的来源、基础版本及差异。数据库中部分 Safari UA 对应 Chrome TLS 特征，因此没有直接按 UA 将这些数据当作 Safari。导入的模板及其来源说明随包发布，不需要访问本地数据库。
 
@@ -939,7 +942,7 @@ python -m pytest -q --ignore=tests/test_11.py
 <details>
 <summary><b>pip 提示没有匹配的分发包怎么办？</b></summary>
 
-先更新 pip，并确认 Python 版本不低于 3.9。查看 PyPI 该版本是否发布了当前系统和 Python 进程架构的 wheel；未发布的平台暂不能通过预编译包安装。平台 wheel 已内置扩展库，正常安装无需配置动态库路径。
+先更新 pip，并确认 Python 版本不低于 3.8。查看 PyPI 该版本是否发布了当前系统和 Python 进程架构的 wheel；未发布的平台暂不能通过预编译包安装。平台 wheel 已内置扩展库，正常安装无需配置动态库路径。
 
 </details>
 

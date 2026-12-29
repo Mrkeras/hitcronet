@@ -1,11 +1,11 @@
 """Buffered and demand-driven streaming responses."""
 
-import asyncio
 import codecs
 import json
 import os
 from email.message import Message
 
+from ._compat import to_thread
 from .exceptions import HTTPError
 
 
@@ -109,7 +109,7 @@ class Response:
         self._consumed = True
         try:
             while True:
-                data = await asyncio.to_thread(self._stream.stream_next)
+                data = await to_thread(self._stream.stream_next)
                 if data is None:
                     break
                 for start in range(0, len(data), chunk_size):
@@ -183,7 +183,7 @@ class Response:
             callback()
 
     async def aclose(self):
-        await asyncio.to_thread(self.close)
+        await to_thread(self.close)
 
     def __enter__(self):
         return self

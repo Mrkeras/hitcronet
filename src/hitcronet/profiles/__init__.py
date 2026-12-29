@@ -2,16 +2,27 @@
 
 from collections.abc import Mapping
 from copy import deepcopy
-from importlib.resources import files
 import json
 from pathlib import Path
 import re
 import random as _random
 import threading
 
+from .._compat import read_package_text
+
+
+def _load_builtin(filename):
+    return json.loads(read_package_text(__package__, filename))
+
+
 _registered = {}
 _lock = threading.RLock()
-_CATALOG = json.loads(files(__package__).joinpath('browsers.json').read_text(encoding='utf-8'))
+_RANDOM_PREFIXES = {
+    'random': ('chrome', 'safari'),
+    'chrome-random': ('chrome',),
+    'safari-random': ('safari',),
+}
+_CATALOG = _load_builtin('browsers.json')
 _BUILTINS = ('chrome158', 'chrome158-headless-macos', 'cronet145') + tuple(_CATALOG)
 
 
@@ -23,9 +34,8 @@ def resolve_profile(profile=None, *, random=False):
         if profile is not None:
             raise ValueError('random=True cannot be combined with profile; use a random selector')
         profile = 'random'
-    if isinstance(profile, str) and profile in ('random', 'chrome-random', 'safari-random'):
-        prefix = {'random': ('chrome', 'safari'), 'chrome-random': ('chrome',),
-                  'safari-random': ('safari',)}[profile]
+    if isinstance(profile, str) and profile in _RANDOM_PREFIXES:
+        prefix = _RANDOM_PREFIXES[profile]
         candidates = tuple(name for name in _BUILTINS
                            if name.startswith(prefix) and '-headless-' not in name)
         profile = _random.choice(candidates)
@@ -46,7 +56,7 @@ def get_profile(name):
         return json.loads(name.read_text(encoding='utf-8'))
     if not isinstance(name, str):
         raise TypeError('profile must be a name, pathlib.Path or mapping')
-    if name in ('random', 'chrome-random', 'safari-random'):
+    if name in _RANDOM_PREFIXES:
         return resolve_profile(name)
     with _lock:
         if name in _registered:
@@ -55,7 +65,7 @@ def get_profile(name):
         raise ValueError(f'Unknown profile {name!r}; available: ' + ', '.join(available_profiles()))
     if name in _CATALOG:
         return deepcopy(_CATALOG[name])
-    return json.loads(files(__package__).joinpath(name + '.json').read_text(encoding='utf-8'))
+    return _load_builtin(name + '.json')
 
 
 def register_profile(name, sample):
@@ -72,7 +82,7 @@ def register_profile(name, sample):
                                 any(c in data['user_agent'] for c in '\r\n\x00')):
         raise ValueError('Invalid profile user_agent')
     with _lock:
-        if name in available_profiles() or name in ('random', 'chrome-random', 'safari-random'):
+        if name in available_profiles() or name in _RANDOM_PREFIXES:
             raise ValueError(f'Profile {name!r} already exists')
         _registered[name] = deepcopy(data)
     return name

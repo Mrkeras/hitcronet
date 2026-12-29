@@ -8,6 +8,8 @@ import hashlib
 import re
 from dataclasses import dataclass
 
+from ._compat import fingerprint_md5
+
 
 def is_grease(value):
     return value & 0x0f0f == 0x0a0a and value >> 8 == value & 0xff
@@ -82,11 +84,11 @@ class JA3Fingerprint:
 
     @property
     def hash(self):
-        return hashlib.md5(self.text.encode('ascii'), usedforsecurity=False).hexdigest()
+        return fingerprint_md5(self.text)
 
     @property
     def normalized_hash(self):
-        return hashlib.md5(self.normalized_text.encode('ascii'), usedforsecurity=False).hexdigest()
+        return fingerprint_md5(self.normalized_text)
 
 
 @dataclass(frozen=True)

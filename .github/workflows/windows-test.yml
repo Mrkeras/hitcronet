@@ -1,0 +1,105 @@
+name: Windows x64 verification
+
+on:
+  push:
+    branches: [hitcronet-test]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-verification-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.8', '3.12']
+    env:
+      PYTHONUTF8: '1'
+      PIP_DISABLE_PIP_VERSION_CHECK: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+          architecture: x64
+      - name: Prepare native test dependencies
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $gcc = (Get-Command gcc.exe -ErrorAction SilentlyContinue).Source
+          if (!$gcc) {
+            choco install mingw -y --no-progress
+            if ($LASTEXITCODE) { throw 'MinGW installation failed' }
+            $gcc = (Get-Command gcc.exe).Source
+          }
+          $bin = Split-Path $gcc
+          if (!(Test-Path "$bin\cc.exe")) {
+            $ccDir = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP\cc-wrapper" -Force
+            Set-Content -Encoding ascii -Path "$ccDir\cc.cmd" -Value "@`"$gcc`" %*"
+            $ccDir.FullName >> $env:GITHUB_PATH
+          }
+          $bin >> $env:GITHUB_PATH
+          & $gcc -dumpmachine
+          openssl version
+          python -m pip install --upgrade pip
+          python -m pip install pytest 'requests[socks]>=2.32.3,<3' 'hpack>=4,<5' 'aioquic>=1.2,<2' build
+      - name: Run native and Python regression suites
+        shell: pwsh
+        run: |
+          $dll = @(Get-ChildItem src/hitcronet/_lib/windows-x64/*cronet*.dll)
+          if ($dll.Count -ne 1) { throw 'Expected one Windows DLL' }
+          $env:HITCRONET_TEST_LIBRARY = $dll[0].FullName
+          Get-FileHash $env:HITCRONET_TEST_LIBRARY
+          python -m pytest -q tests --ignore=tests/test_11.py --junitxml=windows.xml --tb=short -rs
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          [xml]$report = Get-Content -Raw windows.xml
+          $skips = @($report.SelectNodes('//testcase[skipped]'))
+          if ($skips.Count -ne 2 -or @($skips | Where-Object { $_.name -notlike 'test_snapshot_process_listing_non_utf8*' }).Count) {
+            throw 'Only the two POSIX process listing cases may skip on Windows'
+          }
+      - name: Build and install Windows wheel in an isolated environment
+        shell: pwsh
+        run: |
+          python -m build --wheel
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $wheels = @(Get-ChildItem dist/*-py3-none-win_amd64.whl)
+          if ($wheels.Count -ne 1) { throw 'Expected one Windows x64 wheel' }
+          $venv = Join-Path $env:RUNNER_TEMP 'wheel-check'
+          python -m venv $venv
+          $py = Join-Path $venv 'Scripts/python.exe'
+          & $py -m pip install --upgrade pip
+          & $py -m pip install $wheels[0].FullName
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Set-Location $env:RUNNER_TEMP
+          @'
+          import sys
+          from pathlib import Path
+          from importlib.metadata import version
+          from hitcronet import Client, get_profile
+          from hitcronet._native import _bundled_library
+          dll = _bundled_library()
+          assert dll and Path(sys.prefix) in dll.parents and dll.parent.name == 'windows-x64'
+          print(version('hitcronet'), dll)
+          for profile in ('chrome141-android', 'chrome138-iphone'):
+              assert get_profile(profile)['ja4_ro']
+              with Client(profile=profile) as client:
+                  assert not client.is_closed
+              assert client.is_closed
+          '@ | & $py -I -
+      - name: Save test report and wheel
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-x64-python-${{ matrix.python }}
+          path: |
+            windows.xml
+            dist/*-win_amd64.whl
+          retention-days: 7
